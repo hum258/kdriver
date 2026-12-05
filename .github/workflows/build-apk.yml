@@ -43,8 +43,14 @@ jobs:
           npx cap sync android
 
           if [ -f "icon-512.png" ]; then
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
-              [ -d "$dir" ] && cp icon-512.png "$dir/ic_launcher.png" && cp icon-512.png "$dir/ic_launcher_round.png" && cp icon-512.png "$dir/ic_launcher_foreground.png"
+              if [ -d "$dir" ]; then
+                rm -f "$dir/ic_launcher.xml" "$dir/ic_launcher_round.xml"
+                cp icon-512.png "$dir/ic_launcher.png"
+                cp icon-512.png "$dir/ic_launcher_round.png"
+                cp icon-512.png "$dir/ic_launcher_foreground.png"
+              fi
             done
           fi
 

@@ -26,43 +26,45 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Prepare www folder and build Android APK
+      - name: Build Khaled Driver APK
         run: |
           mkdir -p www
-          if [ -f "index.html" ]; then cp index.html www/index.html; fi
-          if [ -f "van-luxury.jpg" ]; then cp van-luxury.jpg www/van-luxury.jpg; fi
-          if [ -f "icon-192.png" ]; then cp icon-192.png www/icon-192.png; fi
-          if [ -f "icon-512.png" ]; then cp icon-512.png www/icon-512.png; fi
+          cp index.html www/index.html
+          [ -f "van-luxury.jpg" ] && cp van-luxury.jpg www/van-luxury.jpg
+          [ -f "icon-192.png" ] && cp icon-192.png www/icon-192.png
+          [ -f "icon-512.png" ] && cp icon-512.png www/icon-512.png
 
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
+
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npm install @capacitor/core@6.1.2 @capacitor/cli@6.1.2 @capacitor/android@6.1.2
           npx cap init "Khaled Driver" "com.ktours.khaleddriver" --web-dir www
           npx cap add android
           npx cap sync android
 
-          node -e '
-            const fs = require("fs");
-            const gradlePath = "android/app/build.gradle";
-            let content = fs.readFileSync(gradlePath, "utf8");
-            const fixBlock = `
-configurations.all {
-    resolutionStrategy {
-        force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"
-        force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"
-        force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"
-    }
-}
-`;
-            if (!content.includes("resolutionStrategy")) {
-              content = content + "\n" + fixBlock;
-              fs.writeFileSync(gradlePath, content, "utf8");
-            }
-          '
+          # دمج أيقونة الفان كأيقونة للتطبيق على الأندرويد
+          if [ -f "icon-512.png" ]; then
+            for dir in android/app/src/main/res/mipmap-*; do
+              cp icon-512.png "$dir/ic_launcher.png"
+              cp icon-512.png "$dir/ic_launcher_round.png"
+              cp icon-512.png "$dir/ic_launcher_foreground.png"
+            done
+          fi
+
+          # منع تعارض مكتبات Kotlin نهائياً
+          cat << 'EOF' >> android/app/build.gradle
+          configurations.all {
+              resolutionStrategy {
+                  force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+              }
+          }
+          EOF
 
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4

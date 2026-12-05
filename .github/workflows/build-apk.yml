@@ -26,8 +26,14 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Build Android APK with Capacitor
+      - name: Prepare www folder and build Android APK
         run: |
+          mkdir -p www
+          if [ -f "index.html" ]; then cp index.html www/index.html; fi
+          if [ -f "van-luxury.jpg" ]; then cp van-luxury.jpg www/van-luxury.jpg; fi
+          if [ -f "icon-192.png" ]; then cp icon-192.png www/icon-192.png; fi
+          if [ -f "icon-512.png" ]; then cp icon-512.png www/icon-512.png; fi
+
           yes | /usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager --licenses >/dev/null 2>&1 || true
           npm init -y
           npm install @capacitor/core @capacitor/cli @capacitor/android

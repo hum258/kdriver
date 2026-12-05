@@ -26,7 +26,7 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Build Standalone Android APK with GPS Permissions
+      - name: Build Khaled Driver APK
         run: |
           mkdir -p www
           cp index.html www/index.html
@@ -42,22 +42,10 @@ jobs:
           npx cap add android
           npx cap sync android
 
-          # 1. حقن صلاحيات الموقع الجغرافي (GPS) في AndroidManifest.xml لحل مشكلة الخيار الرمادي
-          node -e '
-            const fs = require("fs");
-            const manifestPath = "android/app/src/main/AndroidManifest.xml";
-            let xml = fs.readFileSync(manifestPath, "utf8");
-            const perms = `
-    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
-    <uses-feature android:name="android.hardware.location.gps" android:required="false" />`;
-            if (!xml.includes("ACCESS_FINE_LOCATION")) {
-              xml = xml.replace("<application", perms + "\n    <application");
-              fs.writeFileSync(manifestPath, xml, "utf8");
-            }
-          '
+          node -e 'const fs = require("fs"); const p = "android/app/build.gradle"; let g = fs.readFileSync(p, "utf8"); g = g.replace(/compileSdkVersion\s+\d+/g, "compileSdkVersion 34").replace(/targetSdkVersion\s+\d+/g, "targetSdkVersion 34"); fs.writeFileSync(p, g);'
 
-          # 2. تثبيت أيقونة التطبيق بدون تعارض موارد
+          node -e 'const fs = require("fs"); const p = "android/app/src/main/AndroidManifest.xml"; let m = fs.readFileSync(p, "utf8"); if (!m.includes("ACCESS_FINE_LOCATION")) { m = m.replace("<application", "<uses-permission android:name=\"android.permission.ACCESS_COARSE_LOCATION\" />\n    <uses-permission android:name=\"android.permission.ACCESS_FINE_LOCATION\" />\n    <application"); fs.writeFileSync(p, m); }'
+
           if [ -f "icon-512.png" ]; then
             rm -rf android/app/src/main/res/mipmap-anydpi-v26
             for dir in android/app/src/main/res/mipmap-*; do
@@ -70,7 +58,6 @@ jobs:
             done
           fi
 
-          # 3. منع تعارض مكتبات Kotlin نهائياً
           printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"\n        force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"\n        force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"\n    }\n}\n' >> android/app/build.gradle
 
           cd android

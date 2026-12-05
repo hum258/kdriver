@@ -26,7 +26,7 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
-      - name: Build Khaled Driver APK
+      - name: Build Standalone Android APK
         run: |
           mkdir -p www
           cp index.html www/index.html
@@ -42,25 +42,13 @@ jobs:
           npx cap add android
           npx cap sync android
 
-          # دمج أيقونة الفان كأيقونة للتطبيق على الأندرويد
           if [ -f "icon-512.png" ]; then
             for dir in android/app/src/main/res/mipmap-*; do
-              cp icon-512.png "$dir/ic_launcher.png"
-              cp icon-512.png "$dir/ic_launcher_round.png"
-              cp icon-512.png "$dir/ic_launcher_foreground.png"
+              [ -d "$dir" ] && cp icon-512.png "$dir/ic_launcher.png" && cp icon-512.png "$dir/ic_launcher_round.png" && cp icon-512.png "$dir/ic_launcher_foreground.png"
             done
           fi
 
-          # منع تعارض مكتبات Kotlin نهائياً
-          cat << 'EOF' >> android/app/build.gradle
-          configurations.all {
-              resolutionStrategy {
-                  force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
-                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
-                  force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
-              }
-          }
-          EOF
+          printf '\nconfigurations.all {\n    resolutionStrategy {\n        force "org.jetbrains.kotlin:kotlin-stdlib:1.8.22"\n        force "org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22"\n        force "org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22"\n    }\n}\n' >> android/app/build.gradle
 
           cd android
           chmod +x gradlew
